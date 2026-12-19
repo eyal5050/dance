@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>בואי נרקוד</title>
+<meta name="claude:search" content="אפליקציית לימוד ריקוד בעברית לטלפון, עם דמות מונפשת שמלמדת צעדים בסרטוני דקה. בוחרים ריקוד לפי סגנון (היפ-הופ, פופ, סלסה, טיקטוק) ורמה, מאטים את הקצב, חוזרים בלופ על צעד ומפעילים מצב מראה עם המצלמה. עיצוב ורוד וצבעוני עם פרפרים מרחפים ברקע, ומעקב רצף ימים של אתגר דקה ביום.">
+<meta name="theme-color" content="#ff4f8b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="בואי נרקוד">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800&family=Secular+One&display=swap" rel="stylesheet">
+<script src="https://cdn.tailwindcss.com/3.4.16"></script>
+<script>
+tailwind.config={theme:{extend:{colors:{rose:{DEFAULT:'#ff4f8b',deep:'#e23674'},sun:'#ffd23f',mint:'#16c2b0',ink:'#2b0f1e',blush:'#fff0f5'},fontFamily:{t:['"Secular One"','Rubik','sans-serif'],b:['Rubik','system-ui','sans-serif']}}}}
+</script>
+<style>
+:root{color-scheme:light;--bg:#ff4f8b;--ink:#2b0f1e}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Rubik,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button{font:inherit}
+button:focus-visible,label:focus-within{outline:3px solid #ffd23f;outline-offset:2px}
+.sky{background:radial-gradient(120% 90% at 80% 0%,#ff7aa8 0%,#ff4f8b 55%,#f23b7c 100%)}
+.bf{position:absolute;animation:drift var(--d) ease-in-out var(--dl) infinite alternate}
+.bf svg{display:block;animation:bob 3s ease-in-out infinite alternate}
+.wing{transform-origin:25px 20px;animation:flap var(--f) ease-in-out infinite alternate}
+@keyframes flap{to{transform:scaleX(.35)}}
+@keyframes drift{0%{transform:translate(0,0) rotate(-8deg)}50%{transform:translate(-6vw,4vh) rotate(6deg)}100%{transform:translate(5vw,-5vh) rotate(-4deg)}}
+@keyframes bob{to{transform:translateY(-10px)}}
+@keyframes pop{0%{transform:scale(.6);opacity:0}60%{transform:scale(1.06)}100%{transform:scale(1);opacity:1}}
+.pop{animation:pop .35s ease-out}
+.stage{background:linear-gradient(180deg,#ffb36b 0%,#ffd76e 70%,#ffe9a3 100%)}
+.nobar::-webkit-scrollbar{display:none}.nobar{scrollbar-width:none}
+.pb{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
+@media (prefers-reduced-motion:reduce){.bf,.bf svg,.wing,.pop{animation:none}}
+</style>
+</head>
+<body>
+<div id="root"><p style="color:#fff;font:700 20px Rubik,sans-serif;text-align:center;padding:40vh 16px 0">רגע, הרחבה נפתחת…</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.3.1/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.3.1/umd/react-dom.production.min.js"></script>
+
+<script src="app.js"></script>
+<script>
+if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+</script>
+</body>
+</html>
