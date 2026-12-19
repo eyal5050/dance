@@ -23,7 +23,7 @@ https://eyal5050.github.io/dance/
 
 1. בונים מחדש (מתוך התיקייה `dance-app`):
    `npx esbuild src/app.jsx --outfile=docs/app.js --target=es2019,safari14 --charset=utf8`
-2. ב-`docs/sw.js` מעלים את המספר בשורה `const CACHE = 'dance-v1'`, למשל ל-`dance-v2`.
+2. מעלים את מספר הגרסה בשלושה מקומות: `dance-vN` ב-`docs/sw.js`, ו-`app.js?v=N` ב-`docs/sw.js` וב-`docs/index.html`.
 3. שומרים ודוחפים ל-GitHub (`git add -A`, ‏`git commit`, ‏`git push`). אחרי דקה או שתיים הגרסה החדשה באוויר, באותה כתובת.
 
 ## הוספת סרטונים אמיתיים
