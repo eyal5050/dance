@@ -35,8 +35,8 @@ const dk=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${Stri
 const today=()=>dk(new Date());
 const daysAgo=n=>{const d=new Date();d.setDate(d.getDate()-n);return dk(d)};
 const KEY='dance-app-v1';
-const seed=()=>({v:1,sample:true,done:{pop1:true},days:{[daysAgo(1)]:75,[daysAgo(2)]:64,[daysAgo(3)]:90}});
-const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1)return s}catch(e){}return seed()};
+const fresh=()=>({v:1,done:{},days:{}});
+const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.v===1&&!s.sample)return s}catch(e){}return fresh()};
 const save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
 const streakOf=days=>{let n=0,i=(days[today()]||0)>=60?0:1;while((days[daysAgo(i)]||0)>=60){n++;i++}return n};
 const fmt=s=>{s=Math.max(0,Math.floor(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
@@ -178,7 +178,6 @@ function Home({st,onOpen}){
       <div className="mt-3 h-3 rounded-full bg-blush overflow-hidden"><div className="h-full rounded-full bg-gradient-to-l from-rose to-sun transition-all" style={{width:pct+'%'}}/></div>
       <WeekStrip days={st.days}/>
       <button onClick={()=>onOpen(next.id)} className="mt-4 w-full min-h-[52px] rounded-2xl bg-rose text-white font-bold text-lg flex items-center justify-center gap-2 shadow-lg shadow-rose/40 active:scale-[.98] transition"><Ic n="play"/>{todaySec>=60?'עוד ריקוד בשביל הכיף':'לרקוד את הדקה של היום'} · {next.title}</button>
-      {st.sample&&<p className="mt-2 text-[13px] text-ink/50">הרצף ההתחלתי הוא נתוני דוגמה. אפשר לאפס אותו במסך ההתקדמות.</p>}
     </section>
     <h2 className="font-t text-2xl text-white mt-7">בחרי ריקוד</h2>
     <div className="flex gap-2 overflow-x-auto nobar mt-2 -mx-4 px-4 pb-1" role="tablist" aria-label="סגנון">
