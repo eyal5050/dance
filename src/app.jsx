@@ -4,7 +4,8 @@ const {useState,useEffect,useRef,useMemo,useCallback}=React;
 /* ---------- נתונים ---------- */
 const STYLES=[{id:'all',n:'הכל'},{id:'hiphop',n:'היפ-הופ'},{id:'pop',n:'פופ'},{id:'salsa',n:'סלסה'},{id:'tiktok',n:'טרנדים של טיקטוק'}];
 const LEVELS=['','קל','בינוני','מאתגר'];
-const GRAD={hiphop:['#13b5a6','#4fd8c6'],pop:['#ff6fa3','#ffa08a'],salsa:['#ff8a3d','#ffc94d'],tiktok:['#2fa8ff','#6fdcff']};
+const GRAD={hiphop:['#13b5a6','#4fd8c6'],pop:['#ff6fa3','#ffa08a'],salsa:['#ff8a3d','#ffc94d'],tiktok:['#2fa8ff','#6fdcff'],workout:['#8b5cf6','#ff6fa3']};
+const styleN=id=>(STYLES.find(s=>s.id===id)||{n:'אימון'}).n;
 const MOVES={
   bounce:{n:'באונס חימום',tip:'כופפי ברכיים קלות על כל פעימה, הכתפיים רפויות'},
   side:{n:'סטפ-טאץ׳ עם מחיאה',tip:'צעד לצד, הצמדת הרגל השנייה ומחיאת כף'},
@@ -35,6 +36,30 @@ const mk3d=(id,title,style,level,poster,clips)=>{
   steps.push({m:'',start:s,end:t,n:clips.length>1?'הכול ברצף':'כל הריקוד ברצף',tip:'עכשיו בלי עצירות — את רוקדת יחד איתה'});
   return{id,title,style,level,bpm:0,model:'models/michelle.glb',clips:clips.map(c=>ANIM+c[0]+'.json'),pieces,poster:'models/posters/'+poster+'.webp',steps,dur:t};
 };
+// אימון: רצף תנועות מכל הריקודים, כל תנועה חוזרת על עצמה כמה פעמים. חימום, חלק מרכזי והרגעה.
+const WK=[
+  ['חימום','silly1',3.833,'קפיצות שמחות','מתחילות בקטן ובשחרור, הגוף מתחמם',50],
+  ['חימום','salsa1',2.6,'צעד בסיס סלסה','משקל עובר מרגל לרגל, נושמות עמוק',50],
+  ['חימום','maraschino',3.233,'מרסקינו','צעד קדימה, צעד אחורה, נקישת עקב',50],
+  ['','hiphop1',6.333,'גרוב היפ-הופ','ברכיים רכות, הכתפיים זזות עם הקצב',90],
+  ['','twist',9.433,'טוויסט','מסתובבות על כריות הרגליים',75],
+  ['','silly2',5.433,'ידיים משוגעות','גדול וכיפי, הדופק עולה',60],
+  ['','salsa2',4.5,'צעד צד סלסה','הירכיים זזות, הכתפיים שקטות',75],
+  ['','hiphop2',7.067,'פתיחת היפ-הופ','צעד לצד וקפיצה קטנה',90],
+  ['','shuffle',7.5,'שאפל','החלקות קטנות, אפשר להאט ל-0.75x',60],
+  ['','salsa4',11.967,'סלסה ברצף','לאט ובביטחון, לא חייבים מושלם',60],
+  ['','twerk',15.2,'טוורק','ברכיים כפופות, גב ישר',60],
+  ['','arms',21.967,'ידיים בקצב','הרגליים פשוטות, כל העבודה בידיים',66],
+  ['הרגעה','rumba',2.367,'רומבה','איטי וגמיש, הדופק יורד',60],
+  ['הרגעה','salsa3',2.267,'פתיחה רכה','תנועה רחבה ונשימה ארוכה',60]];
+const mkWorkout=mins=>{
+  const f=mins/15,names=[...new Set(WK.map(w=>w[1]))],pieces=[],steps=[];let t=0;
+  WK.forEach(([ph,clip,d,n,tip,sec])=>{const c=names.indexOf(clip),s=t,reps=Math.max(1,Math.round(sec*f/d));
+    for(let r=0;r<reps;r++){pieces.push({c,from:0,to:d,start:t});t+=d}
+    steps.push({m:'',start:s,end:t,n:ph?`${ph} · ${n}`:n,tip})});
+  return{id:'wk'+mins,title:`אימון ${mins} דקות`,style:'workout',level:mins<10?1:2,bpm:0,workout:mins,model:'models/michelle.glb',clips:names.map(c=>ANIM+c+'.json'),pieces,poster:'models/posters/tt-shuffle.webp',steps,dur:t};
+};
+const WORKOUTS=[5,10,15].map(mkWorkout);
 const DANCES=[
   mk3d('hh3d','היפ-הופ עם מישל','hiphop',1,'hh3d',[['hiphop1',6.333,'גרוב בסיסי','ברכיים רכות, הכתפיים זזות עם הקצב']]),
   mk3d('hh-groove','גרוב היפ-הופ','hiphop',2,'hh-groove',[['hiphop2',7.067,'פתיחה','צעד לצד וקפיצה קטנה, הידיים משוחררות'],['hiphop3',15.333,'הקומבו','הקומבו הארוך, חלק אחרי חלק']]),
@@ -182,7 +207,7 @@ function DanceCard({d,done,onOpen}){
     <div className="relative h-36" style={{background:`linear-gradient(160deg,${g[0]},${g[1]})`}}>
       {d.model?<img src={d.poster} alt="" className="absolute inset-0 w-full h-full object-cover"/>:<Dancer dance={d} t={d.steps[Math.min(2,d.steps.length-1)].start+.6} still/>}
       {d.model&&<span className="absolute bottom-2 left-2 bg-ink/70 text-white text-[13px] font-bold rounded-full px-2.5 py-0.5">תלת-ממד</span>}
-      <span className="absolute top-2 right-2 bg-white/90 text-ink text-[13px] font-bold rounded-full px-2.5 py-0.5">{STYLES.find(s=>s.id===d.style).n}</span>
+      <span className="absolute top-2 right-2 bg-white/90 text-ink text-[13px] font-bold rounded-full px-2.5 py-0.5">{styleN(d.style)}</span>
       {done&&<span className="absolute top-2 left-2 bg-mint text-white rounded-full w-8 h-8 grid place-items-center" title="למדת"><Ic n="check" c="w-5 h-5"/></span>}
     </div>
     <div className="p-3">
@@ -211,6 +236,11 @@ function Home({st,onOpen}){
       <div className="mt-3 h-3 rounded-full bg-blush overflow-hidden"><div className="h-full rounded-full bg-gradient-to-l from-rose to-sun transition-all" style={{width:pct+'%'}}/></div>
       <WeekStrip days={st.days}/>
       <button onClick={()=>onOpen(next.id)} className="mt-4 w-full min-h-[52px] rounded-2xl bg-rose text-white font-bold text-lg flex items-center justify-center gap-2 shadow-lg shadow-rose/40 active:scale-[.98] transition"><Ic n="play"/>{todaySec>=60?'עוד ריקוד בשביל הכיף':'לרקוד את הדקה של היום'} · {next.title}</button>
+    </section>
+    <section className="mt-4 rounded-[28px] p-4 text-white shadow-xl shadow-rose-deep/30" style={{background:`linear-gradient(150deg,${GRAD.workout[0]},${GRAD.workout[1]})`}}>
+      <div className="flex items-center gap-2"><Ic n="flame" c="w-6 h-6 text-sun"/><h2 className="font-t text-2xl leading-tight">אימון ריקוד</h2></div>
+      <p className="text-white/90 text-[15px] leading-snug mt-0.5">חימום, תנועות מכל הסגנונות ברצף, והרגעה בסוף. רק ללחוץ ולרקוד יחד עם מישל.</p>
+      <div className="grid grid-cols-3 gap-2 mt-3">{WORKOUTS.map(w=><button key={w.id} onClick={()=>onOpen(w.id)} aria-label={w.title} className="min-h-[64px] rounded-2xl bg-white text-ink flex flex-col items-center justify-center active:scale-[.97] transition shadow"><span className="font-t text-3xl leading-none text-rose">{w.workout}</span><span className="text-[13px] font-bold text-ink/60">דקות</span></button>)}</div>
     </section>
     <h2 className="font-t text-2xl text-white mt-7">בחרי ריקוד</h2>
     <div className="flex gap-2 overflow-x-auto nobar mt-2 -mx-4 px-4 pb-1" role="tablist" aria-label="סגנון">
@@ -245,7 +275,7 @@ function Progress({st,setSt}){
     <section className="bg-white rounded-[28px] p-4 mt-4 text-ink">
       <h2 className="font-t text-xl">ריקודים שלמדתי · {learned.length} מתוך {DANCES.length}</h2>
       <div className="mt-2 h-3 rounded-full bg-blush overflow-hidden"><div className="h-full bg-mint rounded-full" style={{width:learned.length/DANCES.length*100+'%'}}/></div>
-      <ul className="mt-3 divide-y divide-blush">{DANCES.map(d=><li key={d.id} className="flex items-center gap-3 py-2.5"><span className={`w-8 h-8 rounded-full grid place-items-center ${st.done[d.id]?'bg-mint text-white':'bg-blush text-ink/30'}`}><Ic n="check" c="w-5 h-5"/></span><span className="flex-1 font-medium">{d.title}</span><span className="text-[13px] text-ink/60">{STYLES.find(s=>s.id===d.style).n} · {LEVELS[d.level]}</span></li>)}</ul>
+      <ul className="mt-3 divide-y divide-blush">{DANCES.map(d=><li key={d.id} className="flex items-center gap-3 py-2.5"><span className={`w-8 h-8 rounded-full grid place-items-center ${st.done[d.id]?'bg-mint text-white':'bg-blush text-ink/30'}`}><Ic n="check" c="w-5 h-5"/></span><span className="flex-1 font-medium">{d.title}</span><span className="text-[13px] text-ink/60">{styleN(d.style)} · {LEVELS[d.level]}</span></li>)}</ul>
     </section>
     <div className="mt-5 text-center">
       {!ask?<button onClick={()=>setAsk(true)} className="min-h-[44px] px-5 rounded-full border-2 border-white/60 font-bold">איפוס כל ההתקדמות</button>
@@ -306,7 +336,7 @@ function Player({dance,st,setSt,onBack,toast}){
   return <div className="max-w-3xl mx-auto px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom,0px))]">
     <header className="flex items-center gap-2 text-white">
       <button onClick={onBack} className="w-11 h-11 rounded-full bg-white/20 grid place-items-center" aria-label="חזרה"><Ic n="back"/></button>
-      <div className="flex-1"><h1 className="font-t text-2xl leading-tight">{dance.title}</h1><p className="text-[14px] text-white/85">{STYLES.find(s=>s.id===dance.style).n} · {LEVELS[dance.level]}{dance.bpm?` · ${dance.bpm} BPM`:' · תלת-ממד'}</p></div>
+      <div className="flex-1"><h1 className="font-t text-2xl leading-tight">{dance.title}</h1><p className="text-[14px] text-white/85">{styleN(dance.style)} · {LEVELS[dance.level]}{dance.bpm?` · ${dance.bpm} BPM`:' · תלת-ממד'}</p></div>
       {learned&&<span className="bg-mint text-white rounded-full px-3 py-1 text-[14px] font-bold flex items-center gap-1"><Ic n="check" c="w-4 h-4"/>למדת</span>}
     </header>
 
@@ -316,7 +346,7 @@ function Player({dance,st,setSt,onBack,toast}){
         :dance.model?<Stage3D dance={dance} t={t} flip={flip}/>:<Dancer dance={dance} t={t} flip={flip}/>}
         {!own&&!dance.model&&<div className="absolute top-3 right-3 bg-white/90 rounded-2xl px-3 py-1 text-ink font-t text-2xl leading-none min-w-[48px] text-center" aria-label="ספירה">{count}</div>}
         <div className="absolute top-3 left-3 bg-ink/60 text-white rounded-full px-2.5 py-0.5 text-[13px] font-bold">{rate}x{loop&&A!=null&&B!=null?' · לופ':''}{flip?' · הפוך':''}</div>
-        {!playing&&<div className="absolute inset-0 grid place-items-center pointer-events-none"><button onClick={e=>{e.stopPropagation();toggle()}} aria-label="ניגון" className="pointer-events-auto w-20 h-20 rounded-full bg-white/90 text-rose grid place-items-center shadow-xl"><Ic n="play" c="w-10 h-10"/></button></div>}
+        {!playing&&!ended&&<div className="absolute inset-0 grid place-items-center pointer-events-none"><button onClick={e=>{e.stopPropagation();toggle()}} aria-label="ניגון" className="pointer-events-auto w-20 h-20 rounded-full bg-white/90 text-rose grid place-items-center shadow-xl"><Ic n="play" c="w-10 h-10"/></button></div>}
         {dance.model&&!own&&<span className="absolute bottom-3 inset-x-0 mx-auto w-fit bg-ink/55 text-white text-[13px] font-bold rounded-full px-3 py-1 pointer-events-none">גררי כדי לסובב את המצלמה</span>}
       </div>
       {mirror&&<div className="relative rounded-[28px] overflow-hidden h-[46vh] min-h-[300px] max-h-[520px] bg-ink">
@@ -333,6 +363,7 @@ function Player({dance,st,setSt,onBack,toast}){
     <div className="mt-3 bg-white rounded-[28px] p-4 shadow-xl shadow-rose-deep/30">
       <div className="flex items-baseline justify-between gap-2"><h2 className="font-t text-xl text-ink">{cur.n}</h2><span className="text-[14px] text-ink/60 tabular-nums" dir="ltr">{fmt(t)} / {fmt(dur)}</span></div>
       <p className="text-ink/70 text-[15px] leading-snug">{cur.tip}</p>
+      {dance.workout&&!own&&(()=>{const i=steps.indexOf(cur),nx=steps[i+1];return <p className="text-[14px] font-bold text-rose mt-1">{nx?`הבא: ${nx.n} · בעוד ${fmt(cur.end-t)}`:`תנועה אחרונה · נשארו ${fmt(dur-t)}`}</p>})()}
 
       <div ref={bar} className="relative h-11 mt-2 cursor-pointer touch-none" onPointerDown={e=>{e.currentTarget.setPointerCapture(e.pointerId);scrub(e)}} onPointerMove={e=>e.buttons&&scrub(e)} role="slider" aria-label="מיקום בסרטון" aria-valuemin={0} aria-valuemax={Math.round(dur)} aria-valuenow={Math.round(t)} tabIndex={0} onKeyDown={e=>{if(e.key==='ArrowLeft')seek(t+2);if(e.key==='ArrowRight')seek(t-2)}}>
         <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 h-3 rounded-full bg-blush overflow-hidden">
@@ -384,17 +415,17 @@ function Player({dance,st,setSt,onBack,toast}){
       {own&&<button onClick={()=>{setPlaying(false);clearLoop();setOwn(null);seek(0)}} className="mt-2 w-full min-h-[44px] text-rose font-bold">חזרה לדמות המונפשת</button>}
     </section>
 
-    <button onClick={()=>setLearned(!learned)} className={`mt-3 w-full min-h-[56px] rounded-2xl font-bold text-lg flex items-center justify-center gap-2 ${learned?'bg-white/25 text-white':'bg-mint text-white shadow-lg'}`}><Ic n="check"/>{learned?'סומן כנלמד · לבטל':'למדתי את הריקוד!'}</button>
+    {!dance.workout&&<button onClick={()=>setLearned(!learned)} className={`mt-3 w-full min-h-[56px] rounded-2xl font-bold text-lg flex items-center justify-center gap-2 ${learned?'bg-white/25 text-white':'bg-mint text-white shadow-lg'}`}><Ic n="check"/>{learned?'סומן כנלמד · לבטל':'למדתי את הריקוד!'}</button>}
 
     {ended&&<div className="fixed inset-0 z-30 grid place-items-center bg-ink/50 p-4" onClick={()=>setEnded(false)}>
       <div className="bg-white rounded-[32px] p-6 text-center max-w-sm w-full pop" onClick={e=>e.stopPropagation()}>
         <Butterfly c="#ff4f8b" c2="#ffd23f" s={72} f=".4s"/>
-        <h2 className="font-t text-3xl mt-2">רקדת דקה שלמה!</h2>
-        <p className="text-ink/70 mt-1">יצא לך כמו שצריך?</p>
+        <h2 className="font-t text-3xl mt-2">{dance.workout?`סיימת אימון של ${dance.workout} דקות!`:'רקדת דקה שלמה!'}</h2>
+        <p className="text-ink/70 mt-1">{dance.workout?'כל הכבוד, את מדהימה. עכשיו מים ומתיחה קלה':'יצא לך כמו שצריך?'}</p>
         <div className="grid gap-2 mt-4">
-          {!learned&&<button onClick={()=>{setLearned(true);setEnded(false)}} className="min-h-[52px] rounded-2xl bg-mint text-white font-bold text-lg">כן! סמני שלמדתי</button>}
+          {!learned&&!dance.workout&&<button onClick={()=>{setLearned(true);setEnded(false)}} className="min-h-[52px] rounded-2xl bg-mint text-white font-bold text-lg">כן! סמני שלמדתי</button>}
           <button onClick={()=>{setEnded(false);seek(0);setPlaying(true)}} className="min-h-[48px] rounded-2xl bg-blush font-bold">עוד פעם מההתחלה</button>
-          <button onClick={onBack} className="min-h-[44px] font-bold text-rose">לריקוד הבא</button>
+          <button onClick={onBack} className="min-h-[44px] font-bold text-rose">{dance.workout?'חזרה לבית':'לריקוד הבא'}</button>
         </div></div></div>}
   </div>;
 }
@@ -410,7 +441,7 @@ function App({boot}){
   useEffect(()=>{const v=st.days[today()]||0;if(prevToday.current<60&&v>=60)toast(`אתגר הדקה הושלם! רצף של ${streakOf(st.days)} ימים`);prevToday.current=v},[st]);
   useEffect(()=>{window.claude?.hot?.snapshot?.(()=>({tab,open}))},[tab,open]);
   useEffect(()=>{window.scrollTo(0,0)},[tab,open]);
-  const dance=DANCES.find(d=>d.id===open);
+  const dance=DANCES.find(d=>d.id===open)||WORKOUTS.find(d=>d.id===open);
   return <div className="sky min-h-full relative">
     <Sky/>
     <main className="relative">
