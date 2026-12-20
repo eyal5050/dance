@@ -1,7 +1,7 @@
 // שומר עותק של האפליקציה כדי שתיפתח מהר וגם בלי אינטרנט.
 // אחרי כל שינוי בקוד: להעלות את המספר כדי שהטלפון יקבל את הגרסה החדשה.
-const CACHE = 'dance-v6';
-const SHELL = ['./', 'index.html', 'js/app.js?v=6', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
+const CACHE = 'dance-v7';
+const SHELL = ['./', 'index.html', 'js/app.js?v=7', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL)).then(() => self.skipWaiting()));
