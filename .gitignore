@@ -4,3 +4,4 @@ tools/out/
 tools/convert.bundle.js
 tools/poster.bundle.js
 tools/fbxview.bundle.js
+tools/anim.bundle.js

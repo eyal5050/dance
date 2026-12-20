@@ -19,22 +19,34 @@ const MOVES={
   hit:{n:'פוזת סיום',tip:'עצרי בדיוק על ה-8 ותחזיקי — זה הרגע שלך'}
 };
 const mk=(id,title,style,level,bpm,look,segs)=>{let s=0;const steps=segs.map(([m,d,n])=>{const o={m,start:s,end:s+d,n:n||MOVES[m].n,tip:MOVES[m].tip};s+=d;return o});return{id,title,style,level,bpm,look,steps,dur:s}};
-// ריקוד עם דמות תלת-ממדית מ-Mixamo: קטע של כמה שניות שחוזר על עצמו, מחולק לשלבי לימוד.
-const mk3d=(id,title,style,level,model,poster,clip,reps)=>({id,title,style,level,bpm:0,model,poster,dur:clip*reps,steps:[
-  {m:'',start:0,end:clip/2,n:'חצי ראשון',tip:'צפי פעם אחת, ואז נסי איתה ב-0.5x'},
-  {m:'',start:clip/2,end:clip,n:'חצי שני',tip:'שימי לב לידיים — הן מובילות את התנועה'},
-  {m:'',start:clip,end:clip*4,n:'כל הקטע, לאט',tip:'שלוש חזרות ברצף. אפשר להוריד ל-0.75x'},
-  {m:'',start:clip*4,end:clip*reps,n:'כל הקטע, בקצב',tip:'חזרות בקצב מלא — את רוקדת יחד איתה'}]});
+// ריקודים של מישל (דמות תלת-ממדית מ-Mixamo). כל ריקוד בנוי מקטעי תנועה:
+// קודם לומדים כל קטע (קטע ארוך מתחלק לחלקים של כ-5 שניות, קטע קצר מנוגן פעמיים), ובסוף הכול ברצף עד שמגיעים לדקה לפחות.
+const ANIM='models/anims/';
+const mk3d=(id,title,style,level,poster,clips)=>{
+  const pieces=[],steps=[];let t=0;
+  const add=(c,from,to)=>{pieces.push({c,from,to,start:t});t+=to-from};
+  clips.forEach(([,d,label,tip],c)=>{
+    if(d<4.5){const s=t;add(c,0,d);add(c,0,d);steps.push({m:'',start:s,end:t,n:label,tip});return}
+    const parts=Math.ceil(d/5);
+    for(let k=0;k<parts;k++){const s=t;add(c,k*d/parts,(k+1)*d/parts);steps.push({m:'',start:s,end:t,n:parts>1?`${label} · חלק ${k+1}`:label,tip:k?'ממשיכים מאיפה שעצרנו. אפשר להאט ל-0.5x':tip})}
+  });
+  const s=t;let r=0;
+  while((r<2||t<60)&&t<95){clips.forEach(([,d],c)=>add(c,0,d));r++}
+  steps.push({m:'',start:s,end:t,n:clips.length>1?'הכול ברצף':'כל הריקוד ברצף',tip:'עכשיו בלי עצירות — את רוקדת יחד איתה'});
+  return{id,title,style,level,bpm:0,model:'models/michelle.glb',clips:clips.map(c=>ANIM+c[0]+'.json'),pieces,poster:'models/posters/'+poster+'.webp',steps,dur:t};
+};
 const DANCES=[
-  mk3d('hh3d','היפ-הופ עם מישל','hiphop',1,'models/hiphop.glb','models/hiphop.webp',6.333,9),
-  mk('hh1','גלים ובאונס','hiphop',1,96,{top:'#16c2b0',pants:'#2b0f1e',hair:'#4a230b'},[['bounce',8],['side',12],['wave',12],['rock',12],['wave',8,'גל גדול'],['hit',8]]),
-  mk('hh2','תרימי את התקרה','hiphop',2,100,{top:'#ffd23f',pants:'#3b1630',hair:'#1f1010'},[['bounce',6],['roof',14],['rock',10],['shimmy',10],['roof',12,'תקרה — פעם שנייה'],['hit',8]]),
-  mk('pop1','פופ זוהר','pop',1,112,{top:'#ff4f8b',pants:'#ffffff',hair:'#7a3b12'},[['bounce',8],['side',14],['heart',10],['side',12,'סטפ-טאץ׳ מהיר'],['heart',8],['hit',8]]),
-  mk('pop2','כוכבת דיסקו','pop',2,118,{top:'#c0f0ff',pants:'#ff4f8b',hair:'#e0a43a'},[['bounce',6],['point',16],['side',10],['point',12,'פוינט כפול'],['spin',8],['hit',8]]),
-  mk('sal1','סלסה בסיסית','salsa',1,100,{top:'#ff3b3b',pants:'#2b0f1e',hair:'#2a1408'},[['salsa',16],['salsa',14,'בסיס עם מסגרת ידיים'],['side',10,'צעד צד'],['salsa',12,'בסיס — בקצב'],['hit',8]]),
-  mk('sal2','סיבוב קובני','salsa',3,104,{top:'#ffb000',pants:'#7a1340',hair:'#1a0c06'},[['salsa',10],['spin',10],['salsa',10,'בסיס ויציאה'],['shimmy',10,'שימי קובני'],['spin',12,'סיבוב כפול'],['hit',8]]),
-  mk('tt1','טרנד הלב','tiktok',1,120,{top:'#ffffff',pants:'#2fa8ff',hair:'#5a2d0c'},[['bounce',6],['heart',12],['shimmy',12],['point',12],['heart',10,'לב לסיום'],['hit',8]]),
-  mk('tt2','קומבו ויראלי','tiktok',3,124,{top:'#16c2b0',pants:'#ffd23f',hair:'#2a1408'},[['rock',8],['roof',10],['shimmy',10],['point',10],['spin',10],['wave',6],['hit',6]])
+  mk3d('hh3d','היפ-הופ עם מישל','hiphop',1,'hh3d',[['hiphop1',6.333,'גרוב בסיסי','ברכיים רכות, הכתפיים זזות עם הקצב']]),
+  mk3d('hh-groove','גרוב היפ-הופ','hiphop',2,'hh-groove',[['hiphop2',7.067,'פתיחה','צעד לצד וקפיצה קטנה, הידיים משוחררות'],['hiphop3',15.333,'הקומבו','הקומבו הארוך, חלק אחרי חלק']]),
+  mk3d('hh-snake','נחש היפ-הופ','hiphop',3,'hh-snake',[['snake',15.267,'גל נחש','הגוף זורם מהחזה, דרך הבטן, אל האגן']]),
+  mk3d('pop-silly','פופ שטותי','pop',1,'pop-silly',[['silly1',3.833,'קפיצות שמחות','לשחרר את הגוף, אין דרך לטעות'],['silly2',5.433,'ידיים משוגעות','גדול וכיפי, כמו במסיבה']]),
+  mk3d('pop-twist','טוויסט','pop',1,'pop-twist',[['twist',9.433,'טוויסט','מסתובבות על כריות הרגליים, הידיים הולכות לצד השני']]),
+  mk3d('pop-mara','צעד מרסקינו','pop',2,'pop-mara',[['maraschino',3.233,'מרסקינו','צעד קדימה, צעד אחורה ונקישת עקב']]),
+  mk3d('sal-basic','סלסה בסיסית','salsa',1,'sal-basic',[['salsa1',2.6,'צעד בסיס','1-2-3 הפסקה, המשקל עובר מרגל לרגל'],['salsa2',4.5,'צעד צד','הירכיים זזות, הכתפיים נשארות שקטות'],['salsa3',2.267,'פתיחה','פתיחה לצד עם יד מורמת']]),
+  mk3d('sal-rumba','סלסה ורומבה','salsa',2,'sal-rumba',[['salsa4',11.967,'סלסה ברצף','רצף הצעדים המלא, לאט ובביטחון'],['rumba',2.367,'רומבה','איטי וגמיש, הירכיים מובילות']]),
+  mk3d('tt-arms','ידיים בקצב','tiktok',2,'tt-arms',[['arms',21.967,'ידיים','הרגליים פשוטות, כל העבודה בידיים']]),
+  mk3d('tt-twerk','טוורק','tiktok',2,'tt-twerk',[['twerk',15.2,'טוורק','ברכיים כפופות, גב ישר, האגן עובד']]),
+  mk3d('tt-shuffle','שאפל וראנינג מן','tiktok',3,'tt-shuffle',[['shuffle',7.5,'שאפל','החלקות קטנות על כריות הרגליים'],['runningman',10.833,'ראנינג מן','ברך למעלה, והרגל השנייה מחליקה אחורה']])
 ];
 
 /* ---------- זמן ושמירה ---------- */
@@ -125,9 +137,9 @@ function Dancer({dance,t,flip,still}){
 function Stage3D({dance,t,flip}){
   const box=useRef(null),st=useRef(null),[pct,setPct]=useState(0),[ready,setReady]=useState(false),[err,setErr]=useState(false);
   useEffect(()=>{let dead=false,s=null;
-    import('./stage3d.js').then(m=>{if(dead)return;s=m.createStage(box.current,dance.model,{onReady:()=>setReady(true),onProgress:setPct,onError:()=>setErr(true)});st.current=s})
+    import('./stage3d.js').then(m=>{if(dead)return;s=m.createStage(box.current,dance,{onReady:()=>setReady(true),onProgress:setPct,onError:()=>setErr(true)});st.current=s})
       .catch(()=>setErr(true));
-    return()=>{dead=true;s&&s.dispose();st.current=null}},[dance.model]);
+    return()=>{dead=true;s&&s.dispose();st.current=null}},[dance.id]);
   useEffect(()=>{st.current&&st.current.setTime(t)},[t,ready]);
   return <div ref={box} className="absolute inset-0" style={{transform:flip?'scaleX(-1)':''}}>
     {!ready&&!err&&<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white font-bold"><span>הרקדנית מתכוננת…</span><span className="w-40 h-2 rounded-full bg-white/30 overflow-hidden"><span className="block h-full bg-white transition-all" style={{width:Math.round(pct*100)+'%'}}/></span></div>}
@@ -175,7 +187,7 @@ function DanceCard({d,done,onOpen}){
     </div>
     <div className="p-3">
       <div className="font-t text-lg leading-tight text-ink">{d.title}</div>
-      <div className="flex items-center gap-2 mt-1 text-[13px] text-ink/70"><span className="flex gap-0.5" aria-label={'רמה '+LEVELS[d.level]}>{[1,2,3].map(i=><i key={i} className={`block w-2 h-2 rounded-full ${i<=d.level?'bg-rose':'bg-rose/20'}`}/>)}</span>{LEVELS[d.level]} · דקה אחת · {d.steps.length} צעדים</div>
+      <div className="flex items-center gap-2 mt-1 text-[13px] text-ink/70"><span className="flex gap-0.5" aria-label={'רמה '+LEVELS[d.level]}>{[1,2,3].map(i=><i key={i} className={`block w-2 h-2 rounded-full ${i<=d.level?'bg-rose':'bg-rose/20'}`}/>)}</span>{LEVELS[d.level]} · {fmt(d.dur)} דק׳ · {d.steps.length} צעדים</div>
     </div></button>;
 }
 function Home({st,onOpen}){

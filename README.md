@@ -25,14 +25,14 @@ https://eyal5050.github.io/dance/
 2. מעלים את מספר הגרסה בשלושה מקומות: `dance-vN` ב-`docs/sw.js`, ו-`js/app.js?v=N` ב-`docs/sw.js` וב-`docs/index.html`.
 3. שומרים ומעלים ל-GitHub (`git add -A`, `git commit`, `git push`). אחרי דקה או שתיים הגרסה החדשה באוויר, באותה כתובת.
 
-## הוספת ריקוד תלת-ממדי מ-Mixamo
+## הוספת ריקוד חדש של מישל (Mixamo)
 
-1. מורידים מ-Mixamo ריקוד בפורמט FBX Binary, עם With Skin ו-30 FPS, ושמים אותו בתיקייה `mixamo`.
-2. מפעילים את שרת הכלים: `python tools/server.py 8770`.
-3. ממירים את הקובץ: פותחים את `http://127.0.0.1:8770/tools/convert.html?src=mixamo/<קובץ>.fbx&out=<שם>`. הקובץ המומר נשמר בתיקייה `tools/out`.
-4. מקטינים אותו: `npx @gltf-transform/cli optimize tools/out/<שם>.glb docs/models/<שם>.glb --compress meshopt --texture-compress false --simplify false`
-5. יוצרים תמונה לכרטיס: פותחים את `http://127.0.0.1:8770/tools/poster.html?model=<שם>&t=2`, ומעתיקים את `tools/out/<שם>.webp` לתיקייה `docs/models`.
-6. מוסיפים את הריקוד לרשימה ב-`src/app.jsx` עם `mk3d(...)`, לפי הדוגמה של `hh3d`.
+1. ב-Mixamo, כשמישל בחורה, מורידים את התנועה בהגדרות: FBX Binary, ‏Without Skin, ‏30 FPS. שמים את הקובץ בתיקייה `mixamo`.
+2. מוסיפים שורה ל-`tools/anim-list.json`: `["שם הקובץ.fbx","שם-קצר"]`.
+3. מפעילים את שרת הכלים: `python tools/server.py 8770`, ופותחים את `http://127.0.0.1:8770/tools/anim.html`. הקבצים נשמרים בתיקייה `tools/out`. מעתיקים את `שם-קצר.json` לתיקייה `docs/models/anims`. הדף מציג גם את אורך התנועה.
+4. מוסיפים את הריקוד לרשימה ב-`src/app.jsx` עם `mk3d(...)`: מזהה, שם, סגנון, רמה, ורשימת קטעים `[שם-קצר, אורך, שם הצעד, טיפ]`.
+5. תמונת כרטיס: מוסיפים שורה לרשימה `LIST` ב-`tools/poster.js`, ואז בונים את הכלי: `npx esbuild tools/poster.js --bundle --outfile=tools/poster.bundle.js --format=esm --target=es2022`. פותחים את `http://127.0.0.1:8770/tools/poster.html` ומעתיקים את התמונה מ-`tools/out` לתיקייה `docs/models/posters`.
+6. בונים ומעלים, לפי השלבים בסעיף "עדכון אחרי שינוי בקוד".
 
 ## הוספת סרטונים אמיתיים
 
