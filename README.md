@@ -38,3 +38,6 @@ https://eyal5050.github.io/dance/
 
 שמים קבצי MP4 בתיקייה `docs/videos`, ומוסיפים לריקוד את השדה `video:'videos/שם.mp4'`.
 כדאי לשמור כל סרטון מתחת ל-10MB.
+
+## קרדיט למוזיקה
+השירים בתיקייה docs/music הם של Kevin MacLeod (incompetech.com), ברישיון Creative Commons: By Attribution 4.0. הקרדיט מוצג בנגן ליד כל שיר, וצריך להשאיר אותו.

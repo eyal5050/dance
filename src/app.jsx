@@ -91,8 +91,12 @@ const music=()=>{if(!MUS){const C=window.AudioContext||window.webkitAudioContext
   try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){} // באייפון: לנגן גם כשהמתג על שקט
   AC=new C();MUS=createMusic(AC)}
   if(AC.state!=='running')AC.resume().catch(()=>{});return MUS};
+// שירים חינמיים של Kevin MacLeod (incompetech.com), ברישיון CC BY 4.0. חובה להשאיר את הקרדיט בנגן.
+const TRACKS={hiphop:[['wepa','Wepa'],['galactic-rap','Galactic Rap']],pop:[['paradise-found','Paradise Found'],['realizer','Realizer']],
+  salsa:[['electro-cabello','Electro Cabello'],['notanico-merengue','Notanico Merengue']],tiktok:[['club-seamus','Club Seamus'],['brain-dance','Brain Dance']],
+  workout:[['getting-it-done','Getting it Done'],['newer-wave','Newer Wave']]};
 const MKEY='dance-music';
-const loadMusic=()=>{try{return{mode:'beat',vol:.7,...JSON.parse(localStorage.getItem(MKEY)||'{}')}}catch(e){return{mode:'beat',vol:.7}}};
+const loadMusic=()=>{const d={mode:'track',pick:{},vol:.7,v:2};try{const m=JSON.parse(localStorage.getItem(MKEY)||'{}');return m.v===2?{...d,...m}:d}catch(e){return d}};
 const idb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('dance-app',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
   r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),q=fn(tx.objectStore('kv'));tx.oncomplete=()=>res(q&&q.result);tx.onerror=()=>rej(tx.error)};r.onerror=()=>rej(r.error)});
 const fmt=s=>{s=Math.max(0,Math.floor(s));return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
@@ -311,16 +315,19 @@ function Player({dance,st,setSt,onBack,toast}){
   const addPractice=sec=>setSt(s=>({...s,days:{...s.days,[today()]:(s.days[today()]||0)+sec}}));
   const [mus,setMus]=useState(loadMusic),[song,setSong]=useState(null);const songA=useRef(null);
   const musicOn=playing&&!own;
+  const tracks=TRACKS[dance.style]||TRACKS.pop, ti=Math.min(mus.pick[dance.style]||0,tracks.length-1), track=tracks[ti];
+  const audioSrc=mus.mode==='track'?'music/'+track[0]+'.m4a':mus.mode==='song'&&song?song.url:null;
+  const fileMode=mus.mode==='track'||mus.mode==='song';
   useEffect(()=>{try{localStorage.setItem(MKEY,JSON.stringify(mus))}catch(e){}},[mus]);
   useEffect(()=>{let url;idb('readonly',x=>x.get('song')).then(v=>{if(v&&v.blob){url=URL.createObjectURL(v.blob);setSong({url,name:v.name})}}).catch(()=>{});return()=>url&&URL.revokeObjectURL(url)},[]);
   useEffect(()=>{const m=MUS;if(m){if(musicOn&&mus.mode==='beat'){m.setRate(rate);m.setVolume(mus.vol);m.start(dance.style)}else m.stop()}
-    const a=songA.current;if(a){a.volume=mus.vol;a.playbackRate=rate;if(musicOn&&mus.mode==='song')a.play().catch(()=>{});else a.pause()}},[musicOn,rate,mus,song,dance.style]);
+    const a=songA.current;if(a){a.volume=mus.vol;a.playbackRate=rate;if(musicOn&&fileMode)a.play().catch(()=>{});else a.pause()}},[musicOn,rate,mus,audioSrc,dance.style]);
   useEffect(()=>()=>{MUS&&MUS.stop()},[]);
   // בלחיצה הראשונה: לפתוח את השמע (דפדפנים בטלפון מאפשרים צליל רק אחרי נגיעה)
-  const prime=e=>{music();const a=songA.current;if(a&&song&&a.paused&&(mus.mode==='song'||e.target.closest('[data-song]')))a.play().then(()=>{if(!(live.current.musicOn&&live.current.mode==='song'))a.pause()}).catch(()=>{})};
+  const prime=e=>{music();const a=songA.current;if(a&&a.paused&&(fileMode||e.target.closest('[data-song]')))a.play().then(()=>{if(!(live.current.musicOn&&live.current.fileMode))a.pause()}).catch(()=>{})};
   const pickSong=e=>{const f=e.target.files[0];if(!f)return;idb('readwrite',x=>x.put({blob:f,name:f.name},'song')).catch(()=>{});
     setSong(o=>{o&&URL.revokeObjectURL(o.url);return{url:URL.createObjectURL(f),name:f.name}});setMus(m=>({...m,mode:'song'}))};
-  live.current={playing,rate,loop,A,B,dur,own,addPractice,musicOn,mode:mus.mode,onEnd:()=>{setPlaying(false);setEnded(true)}};
+  live.current={playing,rate,loop,A,B,dur,own,addPractice,musicOn,fileMode,onEnd:()=>{setPlaying(false);setEnded(true)}};
 
   useEffect(()=>{let raf,last=performance.now(),acc=0;
     const step=now=>{const dt=Math.min(.1,(now-last)/1000);last=now;const Lv=live.current;let tt=tR.current;
@@ -357,7 +364,7 @@ function Player({dance,st,setSt,onBack,toast}){
   const pct=x=>x/dur*100;
 
   return <div onClickCapture={prime} className="max-w-3xl mx-auto px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom,0px))]">
-    {song&&<audio ref={songA} src={song.url} loop preload="auto"/>}
+    <audio ref={songA} src={audioSrc||undefined} loop preload="auto"/>
     <header className="flex items-center gap-2 text-white">
       <button onClick={onBack} className="w-11 h-11 rounded-full bg-white/20 grid place-items-center" aria-label="חזרה"><Ic n="back"/></button>
       <div className="flex-1"><h1 className="font-t text-2xl leading-tight">{dance.title}</h1><p className="text-[14px] text-white/85">{styleN(dance.style)} · {LEVELS[dance.level]}{dance.bpm?` · ${dance.bpm} BPM`:' · תלת-ממד'}</p></div>
@@ -416,9 +423,11 @@ function Player({dance,st,setSt,onBack,toast}){
       <div className="mt-4">
         <div className="text-[14px] font-bold text-ink/60 mb-1">מוזיקה</div>
         {own?<p className="text-[14px] text-ink/60">בסרטון משלך שומעים את הצליל של הסרטון</p>:<>
-        <div className="grid grid-cols-3 gap-1 bg-blush rounded-2xl p-1" role="radiogroup" aria-label="מוזיקה">
-          {[['beat',(STYLE_MUSIC[dance.style]||STYLE_MUSIC.pop).name],['song','השיר שלי'],['off','בלי מוזיקה']].map(([k,n])=><button key={k} data-song={k==='song'?'':undefined} role="radio" aria-checked={mus.mode===k} onClick={()=>setMus(m=>({...m,mode:k}))} className={`min-h-[44px] rounded-xl font-bold text-[15px] transition ${mus.mode===k?'bg-white text-rose shadow':'text-ink/70'}`}>{n}</button>)}
+        <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="מוזיקה">
+          {[...tracks.map(([,n],k)=>['track',n,k]),['beat',(STYLE_MUSIC[dance.style]||STYLE_MUSIC.pop).name+' מובנה'],['song','השיר שלי'],['off','בלי']].map(([m,n,k])=>{const on=mus.mode===m&&(m!=='track'||k===ti);
+            return <button key={m+n} data-song="" role="radio" aria-checked={on} onClick={()=>setMus(x=>({...x,mode:m,pick:m==='track'?{...x.pick,[dance.style]:k}:x.pick}))} className={`min-h-[44px] px-3.5 rounded-full font-bold text-[15px] transition ${on?'bg-rose text-white shadow':'bg-blush text-ink/75'}`}>{m==='track'?'♪ ':''}{n}</button>})}
         </div>
+        {mus.mode==='track'&&<p className="text-[12px] text-ink/50 mt-1.5" dir="ltr">"{track[1]}" Kevin MacLeod (incompetech.com) · CC BY 4.0</p>}
         {mus.mode==='song'&&<label className="mt-2 min-h-[44px] rounded-2xl border-2 border-dashed border-rose/40 px-3 text-[15px] font-medium flex items-center justify-center gap-2 cursor-pointer text-ink/80"><Ic n="upload" c="w-5 h-5 text-rose"/><span className="truncate">{song?`♪ ${song.name.replace(/\.[^.]+$/,'')} · להחליף`:'בחרי שיר מהטלפון'}</span><input type="file" accept="audio/*" className="sr-only" onChange={pickSong}/></label>}
         {mus.mode!=='off'&&<div className="flex items-center gap-2 mt-2"><span className="text-[13px] font-bold text-ink/60 shrink-0">עוצמה</span><input type="range" min="0" max="1" step="0.05" value={mus.vol} onChange={e=>setMus(m=>({...m,vol:+e.target.value}))} aria-label="עוצמת המוזיקה" className="flex-1 accent-[#ff4f8b] h-11"/></div>}
         </>}
