@@ -69,7 +69,7 @@ export function createStage(el, { model, clips, pieces }, { onReady, onProgress,
   Promise.all([
     new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(model, x => { if (x.total) { loaded[0] = x.loaded / x.total; progress(); } }),
     Promise.all(clips.map(u => fetch(u).then(r => { if (!r.ok) throw new Error(u); return r.json(); })
-      .then(j => { loaded[1] += 1 / clips.length; progress(); return THREE.AnimationClip.parse(j); })))
+      .then(j => { loaded[1] += 1 / clips.length; progress(); const c = THREE.AnimationClip.parse(j); c.uuid = THREE.MathUtils.generateUUID(); return c; })))  // לכל קטע מזהה משלו, אחרת המיקסר מחזיר את אותה תנועה לכולם
   ]).then(([g, parsed]) => {
     if (dead) return;
     const m = g.scene;
