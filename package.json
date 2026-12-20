@@ -1,0 +1,11 @@
+{
+  "name": "dance-app",
+  "private": true,
+  "scripts": {
+    "build": "node -e \"require('fs').rmSync('docs/js',{recursive:true,force:true})\" && esbuild src/app.jsx --bundle --format=esm --splitting --outdir=docs/js --entry-names=[name] --chunk-names=[name]-[hash] --target=es2020,safari14 --charset=utf8 --minify"
+  },
+  "dependencies": {
+    "esbuild": "0.24.0",
+    "three": "0.170.0"
+  }
+}

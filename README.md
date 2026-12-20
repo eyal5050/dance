@@ -21,12 +21,20 @@ https://eyal5050.github.io/dance/
 
 ## עדכון אחרי שינוי בקוד
 
-1. בונים מחדש (מתוך התיקייה `dance-app`):
-   `npx esbuild src/app.jsx --outfile=docs/app.js --target=es2019,safari14 --charset=utf8`
-2. מעלים את מספר הגרסה בשלושה מקומות: `dance-vN` ב-`docs/sw.js`, ו-`app.js?v=N` ב-`docs/sw.js` וב-`docs/index.html`.
-3. שומרים ודוחפים ל-GitHub (`git add -A`, ‏`git commit`, ‏`git push`). אחרי דקה או שתיים הגרסה החדשה באוויר, באותה כתובת.
+1. בונים מחדש מתוך התיקייה `dance-app`: `npm run build`. הפקודה יוצרת את `docs/js`.
+2. מעלים את מספר הגרסה בשלושה מקומות: `dance-vN` ב-`docs/sw.js`, ו-`js/app.js?v=N` ב-`docs/sw.js` וב-`docs/index.html`.
+3. שומרים ומעלים ל-GitHub (`git add -A`, `git commit`, `git push`). אחרי דקה או שתיים הגרסה החדשה באוויר, באותה כתובת.
+
+## הוספת ריקוד תלת-ממדי מ-Mixamo
+
+1. מורידים מ-Mixamo ריקוד בפורמט FBX Binary, עם With Skin ו-30 FPS, ושמים אותו בתיקייה `mixamo`.
+2. מפעילים את שרת הכלים: `python tools/server.py 8770`.
+3. ממירים את הקובץ: פותחים את `http://127.0.0.1:8770/tools/convert.html?src=mixamo/<קובץ>.fbx&out=<שם>`. הקובץ המומר נשמר בתיקייה `tools/out`.
+4. מקטינים אותו: `npx @gltf-transform/cli optimize tools/out/<שם>.glb docs/models/<שם>.glb --compress meshopt --texture-compress false --simplify false`
+5. יוצרים תמונה לכרטיס: פותחים את `http://127.0.0.1:8770/tools/poster.html?model=<שם>&t=2`, ומעתיקים את `tools/out/<שם>.webp` לתיקייה `docs/models`.
+6. מוסיפים את הריקוד לרשימה ב-`src/app.jsx` עם `mk3d(...)`, לפי הדוגמה של `hh3d`.
 
 ## הוספת סרטונים אמיתיים
 
-שמים קבצי MP4 בתיקייה `docs/videos`. בקוד מוסיפים לכל ריקוד שדה `video:'videos/שם.mp4'`, ואז הנגן מציג את הסרטון במקום הדמות המונפשת.
+שמים קבצי MP4 בתיקייה `docs/videos`, ומוסיפים לריקוד את השדה `video:'videos/שם.mp4'`.
 כדאי לשמור כל סרטון מתחת ל-10MB.

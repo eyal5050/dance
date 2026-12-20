@@ -19,7 +19,14 @@ const MOVES={
   hit:{n:'פוזת סיום',tip:'עצרי בדיוק על ה-8 ותחזיקי — זה הרגע שלך'}
 };
 const mk=(id,title,style,level,bpm,look,segs)=>{let s=0;const steps=segs.map(([m,d,n])=>{const o={m,start:s,end:s+d,n:n||MOVES[m].n,tip:MOVES[m].tip};s+=d;return o});return{id,title,style,level,bpm,look,steps,dur:s}};
+// ריקוד עם דמות תלת-ממדית מ-Mixamo: קטע של כמה שניות שחוזר על עצמו, מחולק לשלבי לימוד.
+const mk3d=(id,title,style,level,model,poster,clip,reps)=>({id,title,style,level,bpm:0,model,poster,dur:clip*reps,steps:[
+  {m:'',start:0,end:clip/2,n:'חצי ראשון',tip:'צפי פעם אחת, ואז נסי איתה ב-0.5x'},
+  {m:'',start:clip/2,end:clip,n:'חצי שני',tip:'שימי לב לידיים — הן מובילות את התנועה'},
+  {m:'',start:clip,end:clip*4,n:'כל הקטע, לאט',tip:'שלוש חזרות ברצף. אפשר להוריד ל-0.75x'},
+  {m:'',start:clip*4,end:clip*reps,n:'כל הקטע, בקצב',tip:'חזרות בקצב מלא — את רוקדת יחד איתה'}]});
 const DANCES=[
+  mk3d('hh3d','היפ-הופ עם מישל','hiphop',1,'models/hiphop.glb','models/hiphop.webp',6.333,9),
   mk('hh1','גלים ובאונס','hiphop',1,96,{top:'#16c2b0',pants:'#2b0f1e',hair:'#4a230b'},[['bounce',8],['side',12],['wave',12],['rock',12],['wave',8,'גל גדול'],['hit',8]]),
   mk('hh2','תרימי את התקרה','hiphop',2,100,{top:'#ffd23f',pants:'#3b1630',hair:'#1f1010'},[['bounce',6],['roof',14],['rock',10],['shimmy',10],['roof',12,'תקרה — פעם שנייה'],['hit',8]]),
   mk('pop1','פופ זוהר','pop',1,112,{top:'#ff4f8b',pants:'#ffffff',hair:'#7a3b12'},[['bounce',8],['side',14],['heart',10],['side',12,'סטפ-טאץ׳ מהיר'],['heart',8],['hit',8]]),
@@ -115,6 +122,19 @@ function Dancer({dance,t,flip,still}){
   return <canvas ref={cv} className="absolute inset-0 w-full h-full" aria-label={still?'':'הדמות המדריכה רוקדת'}/>;
 }
 
+function Stage3D({dance,t,flip}){
+  const box=useRef(null),st=useRef(null),[pct,setPct]=useState(0),[ready,setReady]=useState(false),[err,setErr]=useState(false);
+  useEffect(()=>{let dead=false,s=null;
+    import('./stage3d.js').then(m=>{if(dead)return;s=m.createStage(box.current,dance.model,{onReady:()=>setReady(true),onProgress:setPct,onError:()=>setErr(true)});st.current=s})
+      .catch(()=>setErr(true));
+    return()=>{dead=true;s&&s.dispose();st.current=null}},[dance.model]);
+  useEffect(()=>{st.current&&st.current.setTime(t)},[t,ready]);
+  return <div ref={box} className="absolute inset-0" style={{transform:flip?'scaleX(-1)':''}}>
+    {!ready&&!err&&<div className="absolute inset-0 flex flex-col items-center justify-center gap-3 text-white font-bold"><span>הרקדנית מתכוננת…</span><span className="w-40 h-2 rounded-full bg-white/30 overflow-hidden"><span className="block h-full bg-white transition-all" style={{width:Math.round(pct*100)+'%'}}/></span></div>}
+    {err&&<p className="absolute inset-0 grid place-items-center text-white text-center p-4">לא הצלחתי לטעון את הדמות. בדקי את החיבור לאינטרנט ונסי שוב.</p>}
+  </div>;
+}
+
 /* ---------- אייקונים ---------- */
 const PATHS={
   play:'M8 5v14l11-7z',pause:'M6 5h4v14H6zM14 5h4v14h-4z',
@@ -148,7 +168,8 @@ function DanceCard({d,done,onOpen}){
   const g=GRAD[d.style];
   return <button onClick={()=>onOpen(d.id)} className="text-right bg-white rounded-3xl overflow-hidden shadow-lg shadow-rose-deep/30 active:scale-[.98] transition">
     <div className="relative h-36" style={{background:`linear-gradient(160deg,${g[0]},${g[1]})`}}>
-      <Dancer dance={d} t={d.steps[Math.min(2,d.steps.length-1)].start+.6} still/>
+      {d.model?<img src={d.poster} alt="" className="absolute inset-0 w-full h-full object-cover"/>:<Dancer dance={d} t={d.steps[Math.min(2,d.steps.length-1)].start+.6} still/>}
+      {d.model&&<span className="absolute bottom-2 left-2 bg-ink/70 text-white text-[13px] font-bold rounded-full px-2.5 py-0.5">תלת-ממד</span>}
       <span className="absolute top-2 right-2 bg-white/90 text-ink text-[13px] font-bold rounded-full px-2.5 py-0.5">{STYLES.find(s=>s.id===d.style).n}</span>
       {done&&<span className="absolute top-2 left-2 bg-mint text-white rounded-full w-8 h-8 grid place-items-center" title="למדת"><Ic n="check" c="w-5 h-5"/></span>}
     </div>
@@ -273,17 +294,18 @@ function Player({dance,st,setSt,onBack,toast}){
   return <div className="max-w-3xl mx-auto px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom,0px))]">
     <header className="flex items-center gap-2 text-white">
       <button onClick={onBack} className="w-11 h-11 rounded-full bg-white/20 grid place-items-center" aria-label="חזרה"><Ic n="back"/></button>
-      <div className="flex-1"><h1 className="font-t text-2xl leading-tight">{dance.title}</h1><p className="text-[14px] text-white/85">{STYLES.find(s=>s.id===dance.style).n} · {LEVELS[dance.level]} · {dance.bpm} BPM</p></div>
+      <div className="flex-1"><h1 className="font-t text-2xl leading-tight">{dance.title}</h1><p className="text-[14px] text-white/85">{STYLES.find(s=>s.id===dance.style).n} · {LEVELS[dance.level]}{dance.bpm?` · ${dance.bpm} BPM`:' · תלת-ממד'}</p></div>
       {learned&&<span className="bg-mint text-white rounded-full px-3 py-1 text-[14px] font-bold flex items-center gap-1"><Ic n="check" c="w-4 h-4"/>למדת</span>}
     </header>
 
     <div className={`mt-3 grid gap-2 ${mirror?'grid-cols-2':'grid-cols-1'}`}>
-      <div className="relative rounded-[28px] overflow-hidden h-[46vh] min-h-[300px] max-h-[520px]" style={own?{background:'#000'}:{background:`linear-gradient(180deg,${g[0]},${g[1]})`}} onClick={toggle}>
+      <div className="relative rounded-[28px] overflow-hidden h-[46vh] min-h-[300px] max-h-[520px]" style={own?{background:'#000'}:{background:`linear-gradient(180deg,${g[0]},${g[1]})`}} onClick={dance.model&&!own?undefined:toggle}>
         {own?<video ref={vid} src={own} playsInline muted={false} className="absolute inset-0 w-full h-full object-contain" style={{transform:flip?'scaleX(-1)':''}} onLoadedMetadata={e=>{setOwnDur(e.target.duration||60);seek(0)}}/>
-        :<Dancer dance={dance} t={t} flip={flip}/>}
-        {!own&&<div className="absolute top-3 right-3 bg-white/90 rounded-2xl px-3 py-1 text-ink font-t text-2xl leading-none min-w-[48px] text-center" aria-label="ספירה">{count}</div>}
+        :dance.model?<Stage3D dance={dance} t={t} flip={flip}/>:<Dancer dance={dance} t={t} flip={flip}/>}
+        {!own&&!dance.model&&<div className="absolute top-3 right-3 bg-white/90 rounded-2xl px-3 py-1 text-ink font-t text-2xl leading-none min-w-[48px] text-center" aria-label="ספירה">{count}</div>}
         <div className="absolute top-3 left-3 bg-ink/60 text-white rounded-full px-2.5 py-0.5 text-[13px] font-bold">{rate}x{loop&&A!=null&&B!=null?' · לופ':''}{flip?' · הפוך':''}</div>
-        {!playing&&<div className="absolute inset-0 grid place-items-center"><span className="w-20 h-20 rounded-full bg-white/90 text-rose grid place-items-center shadow-xl"><Ic n="play" c="w-10 h-10"/></span></div>}
+        {!playing&&<div className="absolute inset-0 grid place-items-center pointer-events-none"><button onClick={e=>{e.stopPropagation();toggle()}} aria-label="ניגון" className="pointer-events-auto w-20 h-20 rounded-full bg-white/90 text-rose grid place-items-center shadow-xl"><Ic n="play" c="w-10 h-10"/></button></div>}
+        {dance.model&&!own&&<span className="absolute bottom-3 inset-x-0 mx-auto w-fit bg-ink/55 text-white text-[13px] font-bold rounded-full px-3 py-1 pointer-events-none">גררי כדי לסובב את המצלמה</span>}
       </div>
       {mirror&&<div className="relative rounded-[28px] overflow-hidden h-[46vh] min-h-[300px] max-h-[520px] bg-ink">
         {cam==='on'&&<video ref={camV} playsInline muted autoPlay className="absolute inset-0 w-full h-full object-cover" style={{transform:'scaleX(-1)'}}/>}
@@ -375,6 +397,7 @@ function App({boot}){
   useEffect(()=>save(st),[st]);
   useEffect(()=>{const v=st.days[today()]||0;if(prevToday.current<60&&v>=60)toast(`אתגר הדקה הושלם! רצף של ${streakOf(st.days)} ימים`);prevToday.current=v},[st]);
   useEffect(()=>{window.claude?.hot?.snapshot?.(()=>({tab,open}))},[tab,open]);
+  useEffect(()=>{window.scrollTo(0,0)},[tab,open]);
   const dance=DANCES.find(d=>d.id===open);
   return <div className="sky min-h-full relative">
     <Sky/>

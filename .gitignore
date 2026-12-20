@@ -1,0 +1,6 @@
+node_modules/
+mixamo/
+tools/out/
+tools/convert.bundle.js
+tools/poster.bundle.js
+tools/fbxview.bundle.js
