@@ -94,7 +94,9 @@ const music=()=>{if(!MUS){const C=window.AudioContext||window.webkitAudioContext
 // שירים חינמיים של Kevin MacLeod (incompetech.com), ברישיון CC BY 4.0. חובה להשאיר את הקרדיט בנגן.
 const TRACKS={hiphop:[['wepa','Wepa'],['galactic-rap','Galactic Rap']],pop:[['paradise-found','Paradise Found'],['realizer','Realizer']],
   salsa:[['electro-cabello','Electro Cabello'],['notanico-merengue','Notanico Merengue']],tiktok:[['club-seamus','Club Seamus'],['brain-dance','Brain Dance']],
-  workout:[['getting-it-done','Getting it Done'],['newer-wave','Newer Wave']]};
+  // באימון: פלייליסט של שירים שמתנגנים ברצף (כ-20 דקות), כדי שאף שיר לא יחזור באמצע
+  workout:[['pl','פלייליסט אימון',[['disco-con-tutti','Disco con Tutti'],['raving-energy','Raving Energy'],['nonstop','Nonstop'],['laserpack','Laserpack'],['realizer','Realizer']]],
+    ['getting-it-done','Getting it Done'],['newer-wave','Newer Wave']]};
 const MKEY='dance-music';
 const loadMusic=()=>{const d={mode:'track',pick:{},vol:.7,v:2};try{const m=JSON.parse(localStorage.getItem(MKEY)||'{}');return m.v===2?{...d,...m}:d}catch(e){return d}};
 const idb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('dance-app',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
@@ -315,7 +317,8 @@ function Player({dance,st,setSt,onBack,toast}){
   const addPractice=sec=>setSt(s=>({...s,days:{...s.days,[today()]:(s.days[today()]||0)+sec}}));
   const [mus,setMus]=useState(loadMusic),[song,setSong]=useState(null);const songA=useRef(null);
   const musicOn=playing&&!own;
-  const tracks=TRACKS[dance.style]||TRACKS.pop, ti=Math.min(mus.pick[dance.style]||0,tracks.length-1), track=tracks[ti];
+  const [pl,setPl]=useState(0);
+  const tracks=TRACKS[dance.style]||TRACKS.pop, ti=Math.min(mus.pick[dance.style]||0,tracks.length-1), list=tracks[ti][2], track=list?list[pl%list.length]:tracks[ti];
   const audioSrc=mus.mode==='track'?'music/'+track[0]+'.m4a':mus.mode==='song'&&song?song.url:null;
   const fileMode=mus.mode==='track'||mus.mode==='song';
   useEffect(()=>{try{localStorage.setItem(MKEY,JSON.stringify(mus))}catch(e){}},[mus]);
@@ -364,7 +367,7 @@ function Player({dance,st,setSt,onBack,toast}){
   const pct=x=>x/dur*100;
 
   return <div onClickCapture={prime} className="max-w-3xl mx-auto px-4 pt-[max(14px,env(safe-area-inset-top))] pb-[calc(24px+env(safe-area-inset-bottom,0px))]">
-    <audio ref={songA} src={audioSrc||undefined} loop preload="auto"/>
+    <audio ref={songA} src={audioSrc||undefined} loop={!(list&&mus.mode==='track')} onEnded={()=>setPl(i=>i+1)} preload="auto"/>
     <header className="flex items-center gap-2 text-white">
       <button onClick={onBack} className="w-11 h-11 rounded-full bg-white/20 grid place-items-center" aria-label="חזרה"><Ic n="back"/></button>
       <div className="flex-1"><h1 className="font-t text-2xl leading-tight">{dance.title}</h1><p className="text-[14px] text-white/85">{styleN(dance.style)} · {LEVELS[dance.level]}{dance.bpm?` · ${dance.bpm} BPM`:' · תלת-ממד'}</p></div>
@@ -427,7 +430,7 @@ function Player({dance,st,setSt,onBack,toast}){
           {[...tracks.map(([,n],k)=>['track',n,k]),['beat',(STYLE_MUSIC[dance.style]||STYLE_MUSIC.pop).name+' מובנה'],['song','השיר שלי'],['off','בלי']].map(([m,n,k])=>{const on=mus.mode===m&&(m!=='track'||k===ti);
             return <button key={m+n} data-song="" role="radio" aria-checked={on} onClick={()=>setMus(x=>({...x,mode:m,pick:m==='track'?{...x.pick,[dance.style]:k}:x.pick}))} className={`min-h-[44px] px-3.5 rounded-full font-bold text-[15px] transition ${on?'bg-rose text-white shadow':'bg-blush text-ink/75'}`}>{m==='track'?'♪ ':''}{n}</button>})}
         </div>
-        {mus.mode==='track'&&<p className="text-[12px] text-ink/50 mt-1.5" dir="ltr">"{track[1]}" Kevin MacLeod (incompetech.com) · CC BY 4.0</p>}
+        {mus.mode==='track'&&<p className="text-[12px] text-ink/50 mt-1.5" dir="ltr">{list?`${pl%list.length+1}/${list.length} · `:''}"{track[1]}" Kevin MacLeod (incompetech.com) · CC BY 4.0</p>}
         {mus.mode==='song'&&<label className="mt-2 min-h-[44px] rounded-2xl border-2 border-dashed border-rose/40 px-3 text-[15px] font-medium flex items-center justify-center gap-2 cursor-pointer text-ink/80"><Ic n="upload" c="w-5 h-5 text-rose"/><span className="truncate">{song?`♪ ${song.name.replace(/\.[^.]+$/,'')} · להחליף`:'בחרי שיר מהטלפון'}</span><input type="file" accept="audio/*" className="sr-only" onChange={pickSong}/></label>}
         {mus.mode!=='off'&&<div className="flex items-center gap-2 mt-2"><span className="text-[13px] font-bold text-ink/60 shrink-0">עוצמה</span><input type="range" min="0" max="1" step="0.05" value={mus.vol} onChange={e=>setMus(m=>({...m,vol:+e.target.value}))} aria-label="עוצמת המוזיקה" className="flex-1 accent-[#ff4f8b] h-11"/></div>}
         </>}
